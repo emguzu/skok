@@ -1605,13 +1605,13 @@ return {unlock,setOn,music,setTempo,suspend,jingle,sfx};})();
 const M_save=(()=>{
 // Zapis postepow: najpierw pamiec przegladarki, a gdy strona dziala w claude.ai, takze prywatny zapis konta (przetrwa czyszczenie telefonu).
 const KEY = typeof window !== 'undefined' && window.EDYCJA === 'swieta' ? 'skok-nowy-rok' : 'super-marysia';
-const dane = {v: 1, lv: {}, car: 0, bk: {m: 0, pkt: 0}, chod: 1, kon: 'basia', sprzet: {kask: 0, oglowie: 0, siodlo: 0, czaprak: 0, nau: 0}, brud: {cassandra: .75, basia: .75, elvis: .95, gwiazdka: .5}, lsni: {}, muz: true, sfx: true, intro: 0, final: 0};
+const dane = {v: 1, lv: {}, car: 0, bk: {m: 0, pkt: 0}, chod: 1, kon: 'basia', sprzet: {kask: 0, oglowie: 0, siodlo: 0, czaprak: 0, nau: 0}, brud: {cassandra: .75, basia: .75, elvis: .95, gwiazdka: .5, motor: .9}, lsni: {}, muz: true, sfx: true, intro: 0, final: 0};
 const merge = (a, b) => { // nic nie ginie: z dwoch zapisow bierze lepszy wynik
   if (!b || b.v !== 1) return;
   for (const [k, q] of Object.entries(b.lv || {})) { const o = a.lv[k] || (a.lv[k] = {pkt: 0, roz: [0, 0, 0], ok: 0}); o.pkt = Math.max(o.pkt, +q.pkt || 0); o.ok = o.ok || q.ok ? 1 : 0; for (let i = 0; i < 3; i++) if (q.roz?.[i]) o.roz[i] = 1; }
   a.car = Math.max(a.car, +b.car || 0); a.bk.m = Math.max(a.bk.m, +b.bk?.m || 0); a.bk.pkt = Math.max(a.bk.pkt, +b.bk?.pkt || 0); a.intro = Math.max(a.intro, +b.intro || 0); a.final = Math.max(a.final, +b.final || 0);
 };
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { merge(dane, s); for (const k of ['chod', 'kon', 'jezdziec', 'wlasny', 'sprzet', 'brud', 'lsni', 'muz', 'sfx']) if (s[k] !== undefined) dane[k] = s[k]; } } catch { }
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { merge(dane, s); for (const k of ['chod', 'kon', 'jezdziec', 'wlasny', 'motor', 'sprzet', 'brud', 'lsni', 'muz', 'sfx']) if (s[k] !== undefined) dane[k] = s[k]; } } catch { }
 let doc = null, busy = false, dirty = false;
 function zapisz() { try { localStorage.setItem(KEY, JSON.stringify(dane)); } catch { } push(); }
 async function push() {
@@ -1715,8 +1715,13 @@ function stajniaDotyk(x, y, f) {
   if (st.droga > 22 || f === 0) { st.droga = 0; audio.sfx('szczotka', los() * 4 | 0); if (brud && zostalo > .03) { P({k: 'pyl', x: x + los() * 16 - 8, y: y + 6, vx: los() * 40 - 20, vy: -20, g: 300, life: .6}); P({k: 'piana', n: los() * 3 | 0, x: x + los() * 20 - 10, y: y + los() * 10, vy: -14, life: .7}); } else P({k: 'serduszko', x: x + los() * 20 - 10, y: y - 8, vx: los() * 30 - 15, vy: -44, life: .9}); }
 }
 function wybierz(i) {
-  const k = KONIE[i]; if (!otwarty(k)) { audio.sfx('stuk'); st.i2 = i; st.i2t = 1.8; return; }
+  const k = KONIE[i]; if (k.motor && !dane.motor) { odkryj(i); return; } if (!otwarty(k)) { audio.sfx('stuk'); st.i2 = i; st.i2t = 1.8; return; }
   if (st.i === i && st.t > .25) { wyprowadz(); return; } st.i = i; st.t = 0; audio.sfx('rzy', k.glos);
+}
+function odkryj(i) {   // siano fruwa, spod niego wyjezdza motor
+  dane.motor = 1; zapisz(); st.i = i; st.t = 0; audio.sfx('rzy', 'motor'); const q = st.pola.find(p => p[2] === i), x = q ? q[0] + 36 : CX.W / 2, y = q ? q[1] + 60 : CX.H / 2;
+  for (let n = 0; n < 22; n++) P({k: n % 3 ? 'pyl' : 'blysk', x: x + los() * 50 - 25, y: y + los() * 20 - 10, vx: los() * 160 - 80, vy: -60 - los() * 120, g: 300, life: .7 + los() * .5});
+  st.info = 'MOTOR CROSSOWY! BRUUUM!'; st.infoT = 2.2;
 }
 function wyprowadz() { if (KONIE[st.i]?.wlasny && !dane.wlasny) { kreatorStart(); return; } if (st.drzwi) return; st.drzwi = .001; dane.kon = K().id; zapisz(); audio.sfx('drzwi'); }
 
@@ -1772,6 +1777,7 @@ function boksy(c) {
   for (let r = 1; r < rows; r++) { const yy = y0 + r * ch - Math.min(8, ch - 112) - 2; if (ch >= 114) { g.fillStyle = '#3d2521'; g.fillRect(0, yy + 112 - r * 0 - (ch - 112) + 2, W, 4); } }
   for (let i = 0; i < N; i++) {
     const k = KONIE[i], x = Math.round(x0 + (i % n) * cw + (cw - 72) / 2), y = Math.round(y0 + Math.floor(i / n) * ch);
+    if (k && k.motor && !dane.motor) { tile(g, 'boks', x, y); st.pola.push([x, y, i]); spr(g, 'siano', x + 36, y + 76); spr(g, 'kot' + (Math.floor(rt * 1.2) & 1), x + 38, y + 62); g.fillStyle = '#1a1423'; g.fillRect(x + 9, y + 64, 15, 4); g.fillRect(x + 7, y + 63, 6, 6); g.fillStyle = '#a7a5b4'; g.fillRect(x + 12, y + 65, 11, 2); g.fillStyle = '#33283f'; g.fillRect(x + 8, y + 64, 4, 4); g.fillStyle = '#1a1423'; g.fillRect(x + 57, y + 66, 9, 11); g.fillStyle = '#302d42'; g.fillRect(x + 58, y + 67, 7, 9); g.fillStyle = '#77748a'; g.fillRect(x + 59, y + 68, 2, 7); g.fillStyle = '#e2383f'; g.fillRect(x + 56, y + 64, 6, 2); tile(g, 'tabliczka', x + 2, y + 84); text(g, 'SIANO', x + 36, y + 86, {al: 'c', c: '#33283f', sh: 0}); if (st.i === i) { g.fillStyle = '#ffd34d'; const p = Math.round(Math.sin(rt * 6)); for (const [a, b, w, h] of [[-4, -4, 12, 3], [-4, -4, 3, 12], [64, -4, 12, 3], [73, -4, 3, 12], [-4, 113, 12, 3], [-4, 104, 3, 12], [64, 113, 12, 3], [73, 104, 3, 12]]) g.fillRect(x + a + (a < 0 ? -p : p), y + b + (b < 0 ? -p : p), w, h); } continue; }
     if (!k) { tile(g, 'boks', x, y); spr(g, 'siano', x + 36, y + 76); spr(g, 'kot' + (Math.floor(rt * 1.2) & 1), x + 38, y + 62); tile(g, 'tabliczka', x + 2, y + 84); text(g, 'SIANO', x + 36, y + 86, {al: 'c', c: '#33283f', sh: 0}); continue; }
     const on = st.i === i, ok = otwarty(k), open = on && st.drzwi > 0, pusty = k.wlasny && !dane.wlasny, pk = pelny(k); st.pola.push([x, y, i]);
     tile(g, open ? 'boks_otw' : 'boks', x, y); const j = on ? Math.round(Math.abs(Math.sin(st.t * 7)) * Math.max(0, 1 - st.t) * 5) : 0, f = (Math.floor(rt * 1.1 + i * .7) % 4 === 3) ? 1 : 0;
@@ -1784,8 +1790,8 @@ function boksy(c) {
   }
   if (maxSx > 0) { const p = Math.round(Math.abs(Math.sin(rt * 4)) * 2), ys = y0 + 44, strz = (xs, d) => { for (let i = -1; i < 9; i++) { const h = 8 - Math.max(0, i); g.fillStyle = '#1a1423'; g.fillRect(xs + d * i, ys - h, 1, h * 2 + 1); } for (let i = 0; i < 7; i++) { const h = 6 - i; g.fillStyle = i < 2 ? '#fff2b8' : '#ffd34d'; g.fillRect(xs + d * i, ys - h, 1, h * 2 + 1); } };
     if (st.sx > 3) strz(11 + (V.l || 0) - p, -1); if (st.sx < maxSx - 3) strz(W - 12 - (V.r || 0) + p, 1); }
-  text(g, 'WYBIERZ KONIA', W / 2, top + 8, {al: 'c'}); ico('wroc', 'i_wroc', 6 + (V.l || 0), top, c.go); swiatlo(g, W - 18 - (V.r || 0), top + 30, rt);
-  const k = K(), yb = H - V.bot - (land ? 34 : 60), nowy = KONIE[st.i]?.wlasny && !dane.wlasny, moj = KONIE[st.i]?.wlasny && !!dane.wlasny; let info = k.opis, col = '#fff2b8'; if (st.i2t > 0) { st.i2t -= c.dt; info = 'ZBIERZ ' + KONIE[st.i2].need + ' ROZET, A ZOBACZYSZ!'; col = '#ff9ec2'; }
+  czastki(c); text(g, 'WYBIERZ KONIA', W / 2, top + 8, {al: 'c'}); ico('wroc', 'i_wroc', 6 + (V.l || 0), top, c.go); swiatlo(g, W - 18 - (V.r || 0), top + 30, rt);
+  const k = K(), yb = H - V.bot - (land ? 34 : 60), nowy = KONIE[st.i]?.wlasny && !dane.wlasny, moj = KONIE[st.i]?.wlasny && !!dane.wlasny; let info = k.opis, col = '#fff2b8'; if (st.infoT > 0) { st.infoT -= c.dt; info = st.info; col = '#ffd34d'; } if (st.i2t > 0) { st.i2t -= c.dt; info = 'ZBIERZ ' + KONIE[st.i2].need + ' ROZET, A ZOBACZYSZ!'; col = '#ff9ec2'; }
   // wybor jezdzca
   const jw = land ? (W < 480 ? 70 : 74) : Math.min(76, (W - 20) / 3), jx = land ? 8 + (V.l || 0) : Math.round(W / 2 - jw * 1.5), jy = land ? yb : yb - 48;
   JEZDZCY.forEach((q, i) => { const on = jezdziec().id === q.id; btn('j' + i, jx + i * jw, jy, jw - 4, 28, '', () => { dane.jezdziec = q.id; zapisz(); c.look?.(); audio.sfx('klik'); }, {k: on ? '' : 'jasny'}); const gl = glowka(q); if (gl) spr(g, 'basia:glowka', jx + i * jw + 12, jy + 23, {f: gl}); text(g, q.n, jx + i * jw + 22, jy + 9, {c: on ? '#ffffff' : '#33283f', sh: on ? '#83425f' : 0}); });
@@ -1807,23 +1813,23 @@ function mycie(c) {
   const bx = land ? W * .68 : W / 2, by = land ? top + 40 : st.hy + 34, pw = land ? Math.min(190, W * .3) : Math.min(W - 24, 230), px = Math.round(bx - pw / 2), pr = Math.round((1 - zostalo * (brud ? 1 - st.czysto0 : 0)) * 100);
   nine(g, 'ramka', px, by, pw, 50); text(g, czysty ? k.nazwa + ' LŚNI!' : k.motor ? 'UMYJ MOTOR!' : 'WYCZYŚĆ KONIA!', bx, by + 9, {al: 'c', sh: 0, c: czysty ? '#25704a' : '#33283f'}); g.fillStyle = '#33283f'; g.fillRect(px + 12, by + 27, pw - 24, 12); g.fillStyle = czysty ? '#4ba64a' : '#3a9bd0'; g.fillRect(px + 14, by + 29, Math.round((pw - 28) * pr / 100), 8); g.fillStyle = czysty ? '#8fd14f' : '#6fd0ee'; g.fillRect(px + 14, by + 29, Math.round((pw - 28) * pr / 100), 2);
   text(g, czysty ? 'TARCZA NA START!' : 'POCIERAJ PALCEM', bx, by + 54, {al: 'c', c: czysty ? '#ffd34d' : '#fff2b8'});
-  btn('sprzet', land ? px : W / 2 - 84, land ? by + 76 : Math.min(H - V.bot - 42, by + 76), land ? pw : 168, 34, k.motor ? (czysty ? 'W DROGĘ!' : 'JEDZIEMY') : czysty ? 'ZAKŁADAMY SPRZĘT' : 'DALEJ', () => { if (k.motor) { audio.sfx('rzy', 'motor'); c.jazda(); } else faza('sprzet'); }, {main: 1, k: czysty ? '' : 'jasny', icon: czysty ? '' : 'i_dalej'});
+  btn('sprzet', land ? px : W / 2 - 84, land ? by + 76 : Math.min(H - V.bot - 42, by + 76), land ? pw : 168, 34, czysty ? (k.motor ? 'ZAKŁADAMY KASK' : 'ZAKŁADAMY SPRZĘT') : 'DALEJ', () => faza('sprzet'), {main: 1, k: czysty ? '' : 'jasny', icon: czysty ? '' : 'i_dalej'});
   ico('wroc', 'i_wroc', 6 + (V.l || 0), top, () => faza('boksy')); text(g, k.nazwa, W / 2, top + 8, {al: 'c'});
   if (st.brush) spr(g, 'szczotka', st.brush.x, st.brush.y + 12); else if (brud && !st.start) { const a = rt * 2.4; spr(g, 'szczotka', st.hx + Math.sin(a) * 40, st.hy - 60 + Math.cos(a * 2) * 10); spr(g, 'palec1', st.hx + Math.sin(a) * 40 + 10, st.hy - 38 + Math.cos(a * 2) * 10); }
 }
 function sprzet(c) {
-  const {g, W, H, V, rt, dt, text, btn, ico} = c, land = V.land, k = K(), top = V.top + 5; scena(c); const wsz = SPRZET.every(q => st.na[q.id]);
+  const {g, W, H, V, rt, dt, text, btn, ico} = c, land = V.land, k = K(), top = V.top + 5; scena(c); const LST = k.motor ? SPRZET.filter(q => q.id === 'kask') : SPRZET, wsz = LST.every(q => st.na[q.id]); if (st.tab >= LST.length) st.tab = 0;
   kon(c, st.hx, st.hy, {na: st.na, mina: st.jedz > 0}); marysia(c, Math.max(26, st.hx - (land ? 118 : 100)), st.hy + 10, wsz ? 'duza_marysia_hura' : 'duza_marysia' + (rt % 3 > 2.8 ? 1 : 0)); czastki(c);
-  const bx = land ? W * .74 : W / 2, pw = land ? Math.min(232, W * .46) : Math.min(W - 8, 264), px = Math.round(bx - pw / 2), py = land ? top + 30 : Math.min(st.hy + 22, H - V.bot - 162), q = SPRZET[st.tab], step = Math.floor((pw - 12) / 5);
+  const bx = land ? W * .74 : W / 2, pw = land ? Math.min(232, W * .46) : Math.min(W - 8, 264), px = Math.round(bx - pw / 2), py = land ? top + 30 : Math.min(st.hy + 22, H - V.bot - 162), q = LST[st.tab], step = Math.floor((pw - 12) / 5), sx0 = Math.round((pw - 12 - step * LST.length) / 2);
   nine(g, 'ramka', px, py, pw, 116);
-  SPRZET.forEach((s, i) => { const x = px + 6 + i * step, on = i === st.tab, ma = st.na[s.id]; btn('t' + i, x, py + 6, step - 3, 32, '', () => { st.tab = i; zaloz(s.id); }, {k: on ? '' : 'jasny'}); const a = recolorF(s.ikona, kolory(dane.sprzet)); spr(g, s.ikona, x + (step - 3) / 2, py + 34 - (ma ? 0 : Math.round(Math.abs(Math.sin(rt * 5 + i)) * 3)), a ? {f: a} : null); if (ma) spr(g, 'i_ok', x + step - 10, py + 42); });
+  LST.forEach((s, i) => { const x = px + 6 + sx0 + i * step, on = i === st.tab, ma = st.na[s.id]; btn('t' + i, x, py + 6, step - 3, 32, '', () => { st.tab = i; zaloz(s.id); }, {k: on ? '' : 'jasny'}); const a = recolorF(s.ikona, kolory(dane.sprzet)); spr(g, s.ikona, x + (step - 3) / 2, py + 34 - (ma ? 0 : Math.round(Math.abs(Math.sin(rt * 5 + i)) * 3)), a ? {f: a} : null); if (ma) spr(g, 'i_ok', x + step - 10, py + 42); });
   const o = q.op[dane.sprzet[q.id]] || q.op[0]; text(g, q.nazwa + ': ' + o.n, bx, py + 46, {al: 'c', c: '#33283f', sh: 0});
   const sw = Math.floor((pw - 14) / 7); q.op.forEach((p, i) => { const x = px + 7 + i * sw, y = py + 62, ok = wolne(p), on = dane.sprzet[q.id] === i; btn('o' + i, x, y, sw - 3, 28, '', () => { if (!ok) { audio.sfx('stuk'); st.zam = p; st.zamt = 2; return; } dane.sprzet[q.id] = i; zapisz(); st.na[q.id] = 0; zaloz(q.id); }, {k: 'jasny'});
     const w = sw - 13; if (p.brak) spr(g, 'w_nic', x + (sw - 3) / 2, y + 26); else if (p.rogi) spr(g, 'rogi_m', x + (sw - 3) / 2, y + 20); else { g.fillStyle = '#1a1423'; g.fillRect(x + 4, y + 5, w + 2, 18); g.fillStyle = p.k[0]; g.fillRect(x + 5, y + 6, w, 16); g.fillStyle = p.k[1] || p.k[0]; g.fillRect(x + 5, y + 17, w, 5); } if (!ok) spr(g, 'i_klodka', x + (sw - 3) / 2, y + 22); if (on) { g.fillStyle = '#e2383f'; g.fillRect(x + 3, y + 30, sw - 9, 2); } });
   st.zamt = Math.max(0, (st.zamt || 0) - dt); const inf = st.zamt > 0 ? (st.zam.roz ? `ZDOBĄDŹ ${st.zam.roz} ROZET` : `ZBIERZ ${st.zam.car} ${SW ? 'BOMBEK' : 'MARCHEWEK'}`) : wsz ? 'GOTOWI DO DROGI!' : 'DOTKNIJ I ZAŁÓŻ'; text(g, inf, bx, py + 98, {al: 'c', sh: 0, c: st.zamt > 0 ? '#e2383f' : '#8a5230'});
   btn('jedz', land ? px : W / 2 - 92, land ? py + 120 : Math.min(H - V.bot - 40, py + 122), land ? pw : 184, 34, wsz ? 'W SIODŁO!' : 'ZAŁÓŻ WSZYSTKO', () => { if (!st.jedz) st.jedz = .001; }, {main: 1, icon: wsz ? 'i_graj' : ''});
   ico('wroc', 'i_wroc', 6 + (V.l || 0), top, () => faza('mycie')); text(g, k.nazwa, W / 2, top + 8, {al: 'c'});
-  if (st.jedz > 0) { const a = SPRZET.find(s => !st.na[s.id]); st.jedz += dt; if (a) { if (st.jedz > .16) { zaloz(a.id); st.jedz = .001; if (!SPRZET.find(s => !st.na[s.id])) st.jedz = 0; } } else { if (st.jedz - dt < .01) audio.sfx('rzy', k.glos); if (st.jedz > .7) { st.jedz = 0; c.jazda(); } } }
+  if (st.jedz > 0) { const a = LST.find(s => !st.na[s.id]); st.jedz += dt; if (a) { if (st.jedz > .16) { zaloz(a.id); st.jedz = .001; if (!LST.find(s => !st.na[s.id])) st.jedz = 0; } } else { if (st.jedz - dt < .01) audio.sfx('rzy', k.glos); if (st.jedz > .7) { st.jedz = 0; c.jazda(); } } }
 }
 function zaloz(id) { if (st.na[id]) { audio.sfx('klik'); return; } st.na[id] = st.wall || .001; audio.sfx('zapnij'); for (let i = 0; i < 6; i++) P({k: 'blysk', x: st.hx + los() * 90 - 45, y: st.hy - 40 - los() * 60, life: .4 + los() * .3}); }
 // ---------- kreator wlasnego konia ----------
@@ -1860,7 +1866,7 @@ function kreator(c) {
   btn('gotowe', px, y, pw, land ? 28 : 34, 'GOTOWE!', kreatorKoniec, {main: 1, icon: 'i_ok'});
 }
 // tylko do zrzutow kontrolnych
-const test = {kreator: (w, klaw) => { kreatorStart(); if (w) st.kr = w; st.klaw = !!klaw; }, kon: id => { st.i = KONIE.findIndex(k => k.id === id); dane.kon = id; faza('mycie'); }, sprzet: v => { faza('sprzet'); if (v) for (const q of SPRZET) st.na[q.id] = .001; }, st};
+const test = {odkryj: i => wybierz(i), kreator: (w, klaw) => { kreatorStart(); if (w) st.kr = w; st.klaw = !!klaw; }, kon: id => { st.i = KONIE.findIndex(k => k.id === id); dane.kon = id; faza('mycie'); }, sprzet: v => { faza('sprzet'); if (v) for (const q of SPRZET) st.na[q.id] = .001; }, st};
 
 return {mapaWlasna,pelny,kolory,stajniaStart,stajniaDotyk,stajniaKrok,SPRZET,TYPY,MASCI,GRZYWY,glowaKonia,wyglad,BLOND,JEZDZCY,jezdziec,test};})();
 const M_ranking=(()=>{
