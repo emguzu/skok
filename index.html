@@ -1964,7 +1964,7 @@ function rankingKrok(c) {
   text(g, moj ? 'MIEJSCE ' + moj.miejsce + (ja.best && ja.best < pkt && !fin ? ' (MASZ WIĘCEJ!)' : '') : 'ROZETY: ' + roz + '/30', px + pw / 2, y, {al: 'c', c: '#ffd34d'}); y += 16;
   if (R.infoT > 0) text(g, R.info, px + pw / 2, y - 2, {al: 'c', c: '#8fd14f', ob: '#1a1423'});
   y += 12; const bw = land ? pw : pw, bh = 30;
-  if (!fin) { const moge = pkt > 0 && R.stan !== 'wysyla', lab = R.stan === 'wysyla' ? 'WYSYŁAM...' : !pkt ? 'NAJPIERW PRZEJEDŹ POZIOM' : ja.best ? (ja.best < pkt ? 'POPRAW WYNIK' : 'WPISZ SIĘ JESZCZE RAZ') : 'WPISZ SIĘ DO RANKINGU';
+  if (!fin) { const moge = pkt > 0 && R.stan !== 'wysyla', lab = R.stan === 'wysyla' ? 'WYSYŁAM...' : !pkt ? 'NAJPIERW POZIOM 1-1' : ja.best ? (ja.best < pkt ? 'POPRAW WYNIK' : 'WPISZ SIĘ JESZCZE RAZ') : 'WPISZ SIĘ DO RANKINGU';
     btn('wpis', px, y, bw, bh, lab, () => { if (!moge) { audio.sfx('stuk'); return; } R.klaw = true; if (!R.imie) R.imie = ''; }, {main: moge ? 1 : 0, k: moge ? '' : 'jasny'}); y += bh + 4; }
   const mam = !!(moj || pkt);
   btn('dyp', px, y, R.stan === 'blad' ? bw / 2 - 2 : bw, 28, 'MÓJ DYPLOM', () => { if (!mam) { audio.sfx('stuk'); return; } dyplom(c.kon); }, {k: 'jasny'});
@@ -2159,7 +2159,7 @@ function kartka(c) {
     const fy = gyK - 150; kotw = gar && W >= 270 ? [[26, ly + 19], [W - 24, fy], [W - 26, ly + 19], [24, fy]] : [[24, fy], [W - 24, fy]];
   } else {       // poziom: rodzina z lewej, z prawej logo i tabliczka
     gx = mini ? 150 : 123 + l0 - (W < 470 ? 12 : 0); gyK = dol - 12; const kx = gx + 124, kw = W - r0 - kx - 4; lx = Math.round(kx + kw / 2); Ln = kw >= 232 ? 'logo2' : 'logo2m'; sw = Math.min(kw, 264); ph = tw(PODT) <= kw ? 14 : 26;
-    const LH = A[Ln].h, miejsce = gyK - 14 - (top + 4), O = [['M', 1, 1], ['S', 1, 1], ['S', 0, 1], ['S', 0, 0]], ile = (wa, po, hi) => LH + (po ? 4 + ph : 0) + 6 + wysT(wa, sw) + (hi ? 17 : 0), o = O.find(q => ile(...q) <= miejsce) || O[3], d = Math.max(0, miejsce - ile(...o));
+    const LH = A[Ln].h, miejsce = gyK - 14 - (top + 4), O = [['M', 1, 1], ['S', 1, 1], ['S', 0, 1], ['S', 0, 0]], ile = (wa, po, hi) => LH + (po ? 4 + ph : 0) + 6 + wysT(wa, sw) + (hi ? 17 : 0), o = O.find(q => ile(...q) <= miejsce && !(q[0] === 'M' && sw < 242)) || O[3], d = Math.max(0, miejsce - ile(...o));
     war = o[0]; pod = !!o[1]; ly = top + 4 + Math.round(d * .35); sy = ly + LH + (pod ? 4 + ph : 0) + 6 + Math.round(d * .3); if (o[2]) hy = [sy + wysT(war, sw) + 5]; kotw = [[40 + l0, top + 34], [gx + 118, top + 40]];
   }
   if (mini) { pod = false; hy = []; }
@@ -2305,12 +2305,29 @@ let W = 292, H = 520, scale = 4, R = 2, dpr = 1, hot = [], down = new Map(), key
 // ---------- ekran ----------
 function size() {
   dpr = window.devicePixelRatio || 1; const pw = Math.max(1, Math.round(innerWidth * dpr)), ph = Math.max(1, Math.round(innerHeight * dpr));
-  scale = window.SKALA || Math.max(1, Math.floor(Math.min(pw / 240, ph / (pw > ph ? 206 : 300)))); W = Math.ceil(pw / scale); H = Math.ceil(ph / scale); R = Math.min(2, scale);
-  cv.width = W * R; cv.height = H * R; cv.style.width = W * scale / dpr + 'px'; cv.style.height = H * scale / dpr + 'px';
+  scale = window.SKALA || Math.max(1, Math.floor(pw > ph ? Math.min(pw / 444, ph / 206) : Math.min(pw / 240, ph / 420))); W = Math.ceil(pw / scale); H = Math.ceil(ph / scale); R = Math.min(2, scale);
+  if (cv.width !== W * R || cv.height !== H * R) { cv.width = W * R; cv.height = H * R; } cv.style.width = W * scale / dpr + 'px'; cv.style.height = H * scale / dpr + 'px';
   const cs = getComputedStyle(document.getElementById('sonda')), ins = n => Math.round((parseFloat(cs['padding' + n]) || 0) * dpr / scale);
   V.l = ins('Left'); V.r = ins('Right'); view.layout(W, H, ins('Top'), ins('Bottom'));
 }
-addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
+addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250)); addEventListener('pageshow', () => { size(); setTimeout(size, 400); }); window.visualViewport?.addEventListener('resize', size);
+
+// ---------- trwajacy przejazd: zapis w telefonie, zeby po zamknieciu wrocic dokladnie w to samo miejsce ----------
+const RUN = SW ? 'skok-przejazd' : 'mania-przejazd'; let runT = 0;
+function zapiszRun(oj) { try { if (S && (oj || (S.state === 'run' && !res))) localStorage.setItem(RUN, JSON.stringify({v: 1, lvI, endless, oj: oj ? 1 : 0, S: {...S, ev: []}})); } catch { } }
+const usunRun = () => { try { localStorage.removeItem(RUN); } catch { } };
+const jestRun = () => { try { return !!localStorage.getItem(RUN); } catch { return false; } };
+function wznow() {
+  try {
+    const q = JSON.parse(localStorage.getItem(RUN)); if (!q || q.v !== 1 || !POZIOMY[q.lvI] || !q.S?.p || !q.S.cols?.length) throw 0;
+    go('mapa'); endless = q.endless; lvI = q.lvI; L = POZIOMY[lvI]; S = q.S; if (endless) S.opt.pick = s => losuj(s, () => sim.rnd(s));
+    S.uid = ++uid; scr = 'gra'; hit = 0; view.V.cam = -1; view.setLook(wyglad(S.kon, dane.sprzet)); audio.music(SWIATY[swiat()].muz, tempo()); if (q.oj) res = {typ: 'oj', t: 0}; else pauza(true); return true;
+  } catch { usunRun(); return false; }
+}
+// zainstalowana gra na komputerze lub Androidzie nie ma krzyzyka: wlasny przycisk wyjscia (na iPhonie wychodzi sie gestem)
+const okno = () => window.WYJSCIE || (navigator.standalone === undefined && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+function wyjdz() { zapiszRun(); zapisz(); document.exitFullscreen?.().catch(() => { }); window.close(); setTimeout(() => { toast = {s: 'ALT+F4 ZAMYKA GRĘ', t: -2}; }, 400); }
+addEventListener('pagehide', () => zapiszRun());
 
 // ---------- sterowanie ----------
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr / scale, (e.clientY - r.top) * dpr / scale]; };
@@ -2338,10 +2355,10 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (JUMP.has(e.code)) { keyDown = false; held = [...down.values()].includes(''); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (scr === 'gra' && !paused && !res) pauza(true); audio.suspend(); } else audio.unlock(); });
 addEventListener('blur', () => { down.clear(); held = false; if (scr === 'gra' && !paused && !res && S?.state === 'run') pauza(true); });
-function tap() { if (scr === 'tytul') { const dalej = () => go(dane.intro ? 'mapa' : 'bajka'); if (calm || wyjscie) dalej(); else { wyjscie = 1; audio.sfx('skok'); tytulWyjscie(() => { wyjscie = 0; dalej(); }); } } else if (scr === 'karta' && startT > .4) begin(); else if (scr === 'bajka' && startT > .6) { dane.intro = 1; zapisz(); go('stajnia'); } }
+function tap() { if (scr === 'tytul') { const dalej = () => { if (!(jestRun() && wznow())) go(dane.intro ? 'mapa' : 'bajka'); }; if (calm || wyjscie) dalej(); else { wyjscie = 1; audio.sfx('skok'); tytulWyjscie(() => { wyjscie = 0; dalej(); }); } } else if (scr === 'karta' && startT > .4) begin(); else if (scr === 'bajka' && startT > .6) { dane.intro = 1; zapisz(); go('stajnia'); } }
 function back() { if (scr === 'ranking') go('mapa'); else if (scr === 'mapa') go('tytul'); else if (scr === 'stajnia') go('mapa'); else if (res || paused) go('mapa'); }
 function go(s) { wyjscie = 0; scr = s; res = null; paused = false; startT = 0; hot = []; down.clear(); held = press = false; audio.music({tytul: 'tytul', bajka: 'krol', stajnia: 'stajnia'}[s] || 'mapa', 1); view.reset(); if (s === 'stajnia') stajniaStart(); else look(); if (s === 'ranking') rankingStart(); if (s === 'tytul') tytulStart(maska()); }
-function pauza(v) { if (v) { paused = true; count = 0; audio.suspend(); } else if (paused && !count) { audio.unlock(); count = 1.2; } }
+function pauza(v) { if (v) { zapiszRun(); paused = true; count = 0; audio.suspend(); } else if (paused && !count) { audio.unlock(); count = 1.2; } }
 
 // ---------- rozgrywka ----------
 const gait = () => CHODY[dane.chod] || CHODY[1];
@@ -2351,6 +2368,7 @@ const NOC = {ranek: 'zmierzch', dzien: 'zachod', jesien: 'mgla', mgla: 'noc'}, n
 const kon = () => { const k = KONIE.find(k => k.id === dane.kon && rozety() >= (k.need || 0)); return !k || (k.wlasny && !dane.wlasny) ? KONIE[1] : pelny(k); };
 function start(i) { endless = i < 0; lvI = Math.max(0, i); L = POZIOMY[lvI]; S = null; scr = 'karta'; startT = 0; rada = (rada + 1) % RADY.length; res = null; paused = false; hot = []; audio.music(null); audio.jingle('start'); }
 function begin(check) {
+  if (!check) usunRun(); runT = 0;
   const hp = gait().hp, K = kon(), tarcza = !!dane.lsni[K.id]; look();
   if (check && S) S = sim.restart(S);
   else if (endless) S = sim.create({chunks: ['start', 'pusto', 'kloda'], hp, kon: K, tarcza, endless: 1, metry: METRY, seed: (Date.now() & 0xffffff) | 1, pick: s => losuj(s, () => sim.rnd(s))});
@@ -2387,18 +2405,21 @@ function krok(dt) {
   for (let i = 0; i < n; i++) { sim.step(S, gt / n, {down: held || keyDown, press}); press = false; }
   if (L.boss && !endless && !S.boss && S.state === 'run' && S.p.x > (S.cols.length - 18) * sim.T) sim.startBoss(S);
   const ev = S.ev; S.ev = []; for (const e of ev) event(e);
+  if ((runT += dt) > 4) { runT = 0; zapiszRun(); }
   if (S.state === 'koniec' && S.doneT > 1.5 * Math.max(1, k) && !res) przegrana();
   if (S.state === 'final' && S.doneT > 7.5 && !res) { dane.final = 1; wynik(); }
 }
 const brudzi = () => { const k = S.kon.id; dane.brud[k] = Math.min(1, (dane.brud[k] || 0) + .12 + S.brud); };
 const metry = () => Math.max(0, Math.floor((S.p.x - 40) / sim.T));
 function wynik() {
+  usunRun();
   const czas = L.boss ? 0 : Math.floor(S.czas) * 10, pkt = S.score + czas, o = dane.lv[L.id] || (dane.lv[L.id] = {pkt: 0, roz: [0, 0, 0], ok: 0}), rek = pkt > o.pkt && o.pkt > 0, przed = nowe();
   o.pkt = Math.max(o.pkt, pkt); o.ok = 1; S.roz.forEach((v, i) => { if (v) o.roz[i] = 1; }); dane.car += S.carrots; brudzi(); zapisz();
   res = {typ: 'meta', t: 0, pkt: S.score, czas, sum: pkt, rek, car: S.carrots, plotki: S.plotki, czysto: S.hits === 0, roz: S.roz.slice(), nowe: nowe().filter(x => !przed.includes(x))};
   if (rek) audio.jingle('rekord');
 }
 function przegrana() {
+  if (endless) usunRun(); else zapiszRun(1);
   res = {typ: 'oj', t: 0};
   if (endless) { const m = metry(), rek = m > dane.bk.m, przed = nowe(); dane.bk.m = Math.max(m, dane.bk.m); dane.bk.pkt = Math.max(S.score, dane.bk.pkt); dane.car += S.carrots; brudzi(); zapisz(); res = {typ: 'bk', t: 0, m, rek, pkt: S.score, car: S.carrots, nowe: nowe().filter(x => !przed.includes(x))}; if (rek) audio.jingle('rekord'); }
 }
@@ -2424,7 +2445,7 @@ function dzwieki(x, y, pion, dx = 32) { // dwa przelaczniki: muzyka i efekty
 }
 const krzyz = (x, y) => { g.fillStyle = '#e2383f'; for (let i = 0; i < 16; i++) g.fillRect(Math.round(x) + 6 + i, Math.round(y) + 6 + i, 2, 2); };
 
-const tytul = dt => tytulKrok({g, W, H, V, rt, dt, ziemia, dzwieki, calm});
+const tytul = dt => { tytulKrok({g, W, H, V, rt, dt, ziemia, dzwieki, calm}); if (okno() && !window.MINI) { const x = V.land ? 4 + (V.l || 0) : W - 32 - (V.r || 0), y = V.top + (V.land ? 78 : H > 480 ? 36 : 2); btn('wyjdz', x, y, 28, 28, '', wyjdz, {k: 'jasny'}); g.fillStyle = '#e2383f'; for (let i = 0; i < 12; i++) { g.fillRect(Math.round(x) + 7 + i, Math.round(y) + 7 + i, 3, 2); g.fillRect(Math.round(x) + 18 - i, Math.round(y) + 7 + i, 3, 2); } } };
 function ziemia(w, cam) { const c0 = Math.floor(cam / 16); for (let i = 0; i <= W / 16 + 1; i++) { const c = c0 + i, x = Math.round((c * 16 - cam) * 2) / 2; for (let y = V.gy, j = 0; y < H; y += 16, j++) { const v = (c * 7 + j * 3) % 4, n = j === 0 ? 'top' + v : j < 3 ? 'fill' + v : 'deep' + (v & 1), q = A[`w${w}_${n}`]; if (q) g.drawImage(q.i, q.x, q.y, 16, 16, x, y, 16, 16); } } }
 function mapa(dt) {
   ghost += 10 * dt; view.backdrop(g, 'zmierzch', 1, ghost, dt); ziemia(1, ghost); dim(.35); const l = 6 + (V.l || 0), r = W - 6 - (V.r || 0), top = V.top + 5;
@@ -2531,7 +2552,7 @@ size();
 load(window.ATLAS).then(() => {
   podmien(); if (SW) { RADY.unshift(...TEKST.rady); for (const k of KONIE) k.opis = k.opis.replace('MARCHEWKI', 'BOMBKI').replace('ŁASUCH NA', 'ZBIERA'); }
   look(); tytulStart(maska()); audio.setOn(dane.muz, dane.sfx); audio.music('tytul', 1); document.getElementById('wczyt')?.remove(); last = performance.now();
-  if (location.hash === '#test') window.__t = {sim, V, view, audio, dane, tik, stop: () => { window.requestAnimationFrame = () => 0; }, SPRZET, KONIE, A, RD: _RD, RK: _R, st: stTest, get S() { return S; }, get scr() { return scr; }, get res() { return res; }, get hot() { return hot; }, go, start, begin, look, set held(v) { held = v; }, set press(v) { press = v; }, setRes: v => { res = v; }, wynik, get L() { return L; }, pauza, POZIOMY, get W() { return W; }, get H() { return H; }, get scale() { return scale; }};
+  if (location.hash === '#test') window.__t = {sim, V, view, audio, dane, tik, stop: () => { window.requestAnimationFrame = () => 0; }, SPRZET, KONIE, A, RD: _RD, RK: _R, st: stTest, get S() { return S; }, get scr() { return scr; }, get res() { return res; }, get hot() { return hot; }, go, start, begin, look, tap, zapiszRun, wznow, jestRun, set held(v) { held = v; }, set press(v) { press = v; }, setRes: v => { res = v; }, wynik, get L() { return L; }, pauza, POZIOMY, get W() { return W; }, get H() { return H; }, get scale() { return scale; }};
   requestAnimationFrame(frame); chmura(look);
 }).catch(e => { document.getElementById('wczyt').textContent = 'Ojej, gra się nie wczytała. Otwórz ją jeszcze raz.'; console.error(e); });
 

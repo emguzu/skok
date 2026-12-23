@@ -3,7 +3,7 @@
  "short_name": "Skok",
  "start_url": "./",
  "scope": "./",
- "display": "fullscreen",
+ "display": "standalone",
  "orientation": "any",
  "background_color": "#1a1423",
  "theme_color": "#1a1423",
